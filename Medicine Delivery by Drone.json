@@ -1,0 +1,1077 @@
+{
+  "name": "Medicine Delivery by Drone",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d75e5211-f90b-448b-8f32-541ecd065f75",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1008,
+        -1216
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "165a7e1d-bde3-4dfc-91e8-d7e831fff4aa",
+              "name": "customerName",
+              "value": "Priya",
+              "type": "string"
+            },
+            {
+              "id": "66247587-d93d-4341-a506-f063cf35d85f",
+              "name": "village",
+              "value": "Green Village",
+              "type": "string"
+            },
+            {
+              "id": "b1ae3a75-10b2-4670-b48a-e2c6188945f8",
+              "name": "medicine",
+              "value": "Emergency Medicine",
+              "type": "string"
+            },
+            {
+              "id": "55d69dfe-b0e1-42ea-8830-f023e7abed54",
+              "name": "distanceKm",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "83dabed3-5299-495c-a996-00795ab44cdb",
+              "name": "locationAllowed",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "1e45b7c0-e335-43ee-acda-054b4ee46453",
+              "name": "weather",
+              "value": "clear",
+              "type": "string"
+            },
+            {
+              "id": "7945ef5d-c4b0-47c2-a004-d451e7c680ad",
+              "name": "riskLevel",
+              "value": "High",
+              "type": "string"
+            },
+            {
+              "id": "cfdb4769-02dd-4c92-a20c-5e7772a36e75",
+              "name": "humanApproved",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "93eb6826-ba3f-42a1-834b-ea936c063cd9",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -752,
+        -1120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "18cfef5e-759b-4692-8c7c-6fa33088fd2b",
+              "leftValue": "={{$json.locationAllowed}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d3845a1a-caff-4814-9060-718a25a7a336",
+      "name": "Guardrail Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -528,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst drones = [\n  { name: \"Drone A\", range: 20 },\n  { name: \"Drone B\", range: 50 }\n];\n\nconst selectedDrone = drones[0];\n\nreturn [{\n  json: {\n    ...data,\n    selectedDrone: selectedDrone.name,\n    droneRange: selectedDrone.range,\n    estimatedTime: Math.round(data.distanceKm / 1.5),\n    planSafe: String(data.weather).toLowerCase() === \"clear\" &&\n              data.distanceKm <= selectedDrone.range,\n    attempts: 1\n  }\n}];"
+      },
+      "id": "f5f8e12c-c1f3-4d30-9efe-4b817df1c861",
+      "name": "ReAct Planner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        -1136
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst safe =\n  data.planSafe === true &&\n  data.distanceKm <= data.droneRange &&\n  String(data.weather).toLowerCase() === \"clear\";\n\nreturn [{\n  json: {\n    ...data,\n    criticApproved: safe,\n    criticMessage: safe\n      ? \"Delivery plan is safe\"\n      : \"Unsafe plan. Select another drone\"\n  }\n}];"
+      },
+      "id": "997f4917-82a3-4bab-90ae-a861e110d891",
+      "name": "Critic Reflection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -1136
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "59a5f4d9-23fa-42c1-81bc-a01a6b91d12d",
+              "leftValue": "={{$json.criticApproved}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "15f9c657-0dd8-4cfc-940a-5109a72530c3",
+      "name": "Safety Decision",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        160,
+        -1136
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "13d99b17-07da-4ea6-a79c-ca9f9515abb2",
+              "leftValue": "={{$json.riskLevel}}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3e3e3891-2d3c-49fb-8e96-d0273b5cb5f8",
+      "name": "High Risk Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1104,
+        -1296
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "71bb3cdc-7f58-4106-9056-a980a7e00da5",
+              "leftValue": "={{$json.humanApproved}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "290f7be0-2ac9-476d-b8f0-f30504c8b482",
+      "name": "Human Approval",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1424,
+        -1488
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    customerName: data.customerName,\n    village: data.village,\n    medicine: data.medicine,\n    selectedDrone: data.selectedDrone,\n    distanceKm: data.distanceKm,\n    attempts: data.attempts,\n    deliveryStatus: \"ON HOLD\",\n    message: \"Waiting for manager approval\"\n  }\n}];"
+      },
+      "id": "b8b3de7f-f0b7-4eda-917d-dd9c86da0dbd",
+      "name": "Approved Delivery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        -1616
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "6eQJOZac1C5jaZ3E",
+          "mode": "list",
+          "cachedResultName": "Drone_Delivery_Memory",
+          "cachedResultUrl": "/projects/QceQchoxPSAZFt3b/datatables/6eQJOZac1C5jaZ3E"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customerName": "\tcustomerName",
+            "village": "\tvillage",
+            "medicine": "\tmedicine",
+            "selectedDrone": "\tselectedDrone",
+            "deliveryStatus": "\tdeliveryStatus"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customerName",
+              "displayName": "customerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "village",
+              "displayName": "village",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "medicine",
+              "displayName": "medicine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "selectedDrone",
+              "displayName": "selectedDrone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "distanceKm",
+              "displayName": "distanceKm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deliveryStatus",
+              "displayName": "deliveryStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d65d96f7-c424-4b59-adee-e697e4e225d6",
+      "name": "Insert row",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1904,
+        -1680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    customerName: data.customerName,\n    village: data.village,\n    medicine: data.medicine,\n    selectedDrone: data.selectedDrone,\n    distanceKm: data.distanceKm,\n    attempts: data.attempts,\n    deliveryStatus: \"ON HOLD\",\n    message: \"Waiting for manager approval\"\n  }\n}];"
+      },
+      "id": "0fb82f1c-ddff-44c1-947d-95f1e6c377a8",
+      "name": "Delivery On Hold",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        -1392
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "6eQJOZac1C5jaZ3E",
+          "cachedResultName": "Drone_Delivery_Memory"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customerName": "={{ $json.customerName }}",
+            "village": "={{ $json.village }}",
+            "medicine": "={{ $json.medicine }}",
+            "selectedDrone": "={{ $json.selectedDrone }}",
+            "distanceKm": "={{ $json.distanceKm }}",
+            "attempts": "={{ $json.attempts }}",
+            "deliveryStatus": "={{ $json.deliveryStatus }}"
+          },
+          "schema": [
+            {
+              "id": "customerName",
+              "displayName": "customerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "village",
+              "displayName": "village",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "medicine",
+              "displayName": "medicine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "selectedDrone",
+              "displayName": "selectedDrone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "distanceKm",
+              "displayName": "distanceKm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deliveryStatus",
+              "displayName": "deliveryStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de7c07fa-a09e-4d50-b5ac-683826bf785d",
+      "name": "Save On Hold",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1904,
+        -1376
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    customerName: data.customerName,\n    village: data.village,\n    medicine: data.medicine,\n    selectedDrone: data.selectedDrone,\n    distanceKm: data.distanceKm,\n    attempts: data.attempts,\n    deliveryStatus: \"APPROVED\",\n    message: \"Low-risk delivery automatically approved\"\n  }\n}];"
+      },
+      "id": "af902d2a-3321-428b-8856-371e925de130",
+      "name": "Automatic Approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -1184
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "6eQJOZac1C5jaZ3E",
+          "cachedResultName": "Drone_Delivery_Memory"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customerName": "={{ $json.customerName }}",
+            "village": "={{ $json.village }}",
+            "medicine": "={{ $json.medicine }}",
+            "selectedDrone": "={{ $json.selectedDrone }}",
+            "distanceKm": "={{ $json.distanceKm }}",
+            "attempts": "={{ $json.attempts }}",
+            "deliveryStatus": "={{ $json.deliveryStatus }}"
+          },
+          "schema": [
+            {
+              "id": "customerName",
+              "displayName": "customerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "village",
+              "displayName": "village",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "medicine",
+              "displayName": "medicine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "selectedDrone",
+              "displayName": "selectedDrone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "distanceKm",
+              "displayName": "distanceKm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deliveryStatus",
+              "displayName": "deliveryStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ee7af245-3ba2-4331-b476-9c1030090614",
+      "name": "Save Auto Approved",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1728,
+        -1120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst correctedDrone = {\n  name: \"Drone B\",\n  range: 50\n};\n\nreturn [{\n  json: {\n    ...data,\n    selectedDrone: correctedDrone.name,\n    droneRange: correctedDrone.range,\n    planSafe: String(data.weather).toLowerCase() === \"clear\" &&\n              data.distanceKm <= correctedDrone.range,\n    attempts: data.attempts + 1\n  }\n}];"
+      },
+      "id": "c983de40-daf9-4f90-9ce1-1f403dcfdd29",
+      "name": "Correct Delivery Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        -1056
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "6eQJOZac1C5jaZ3E",
+          "cachedResultName": "Drone_Delivery_Memory"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customerName": "={{ $json.customerName }}",
+            "village": "={{ $json.village }}",
+            "medicine": "={{ $json.medicine }}",
+            "selectedDrone": "={{ $json.selectedDrone }}",
+            "distanceKm": "={{ $json.distanceKm }}",
+            "attempts": "={{ $json.attempts }}",
+            "deliveryStatus": "CORRECTED"
+          },
+          "schema": [
+            {
+              "id": "customerName",
+              "displayName": "customerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "village",
+              "displayName": "village",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "medicine",
+              "displayName": "medicine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "selectedDrone",
+              "displayName": "selectedDrone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "distanceKm",
+              "displayName": "distanceKm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deliveryStatus",
+              "displayName": "deliveryStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "10b753b9-9367-44ef-a45b-5f489b8ca281",
+      "name": "Save Corrected Plan",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -1040
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst safe =\n  data.planSafe === true &&\n  data.distanceKm <= data.droneRange &&\n  String(data.weather).toLowerCase() === \"clear\";\n\nreturn [{\n  json: {\n    ...data,\n    criticApproved: safe,\n    criticMessage: safe\n      ? \"Delivery plan is safe\"\n      : \"Unsafe plan. Select another drone\"\n  }\n}];"
+      },
+      "id": "c1d2866c-166e-4f91-a9dd-49f47c99400f",
+      "name": "Critic Recheck",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -768
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a1c2e3f4-0b1d-4c5e-8f60-7a8b9c0d1e2f",
+              "leftValue": "={{$json.criticApproved}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "25982c09-aa64-4ba6-aa5b-04a16b0627a8",
+      "name": "Retry Safety Decision",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        832,
+        -752
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    ...data,\n    deliveryStatus: \"REJECTED\",\n    message: \"No safe delivery plan available\"\n  }\n}];"
+      },
+      "id": "a0ec1c35-a2ca-4c5d-a7ab-906348fb0ad0",
+      "name": "Unsafe Plan Stop",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    status: \"REJECTED\",\n    reason: \"Delivery location is not allowed\",\n    village: $json.village\n  }\n}];"
+      },
+      "id": "8139e4b4-d8de-4fe8-9f49-32f26fb3c0a0",
+      "name": "Reject Deliver",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        -848
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "6eQJOZac1C5jaZ3E",
+          "cachedResultName": "Drone_Delivery_Memory"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customerName": "={{ $('Edit Fields').item.json.customerName }}",
+            "village": "={{ $('Edit Fields').item.json.village }}",
+            "medicine": "={{ $('Edit Fields').item.json.medicine }}",
+            "selectedDrone": "",
+            "distanceKm": "={{ $('Edit Fields').item.json.distanceKm }}",
+            "attempts": 0,
+            "deliveryStatus": "REJECTED"
+          },
+          "schema": [
+            {
+              "id": "customerName",
+              "displayName": "customerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "village",
+              "displayName": "village",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "medicine",
+              "displayName": "medicine",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "selectedDrone",
+              "displayName": "selectedDrone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "distanceKm",
+              "displayName": "distanceKm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deliveryStatus",
+              "displayName": "deliveryStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "12f8cfae-e7b6-416f-9fc1-1de5e33ec4e5",
+      "name": "Save Rejected",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -16,
+        -784
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Guardrail Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardrail Check": {
+      "main": [
+        [
+          {
+            "node": "ReAct Planner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Deliver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ReAct Planner": {
+      "main": [
+        [
+          {
+            "node": "Critic Reflection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic Reflection": {
+      "main": [
+        [
+          {
+            "node": "Safety Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safety Decision": {
+      "main": [
+        [
+          {
+            "node": "High Risk Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Correct Delivery Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Risk Check": {
+      "main": [
+        [
+          {
+            "node": "Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Automatic Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delivery On Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved Delivery": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delivery On Hold": {
+      "main": [
+        [
+          {
+            "node": "Save On Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automatic Approval": {
+      "main": [
+        [
+          {
+            "node": "Save Auto Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correct Delivery Plan": {
+      "main": [
+        [
+          {
+            "node": "Save Corrected Plan",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Critic Recheck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic Recheck": {
+      "main": [
+        [
+          {
+            "node": "Retry Safety Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Safety Decision": {
+      "main": [
+        [
+          {
+            "node": "High Risk Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unsafe Plan Stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject Deliver": {
+      "main": [
+        [
+          {
+            "node": "Save Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "562b0bf0-0aee-44c9-8cb5-849f5821a3e5",
+  "meta": {
+    "instanceId": "596ef9ca53a00640e26a1eaaae24111da7c4e32b2b4c98d19ef7272d440d56cb"
+  },
+  "nodeGroups": [],
+  "id": "jHl7PDUbn5N2stMD",
+  "tags": []
+}
